@@ -1,0 +1,407 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ground-parchment: #e9dbc4;
+  --card-cream: #f3ebdf;
+  --ink-primary: #1c100b;
+  --ink-secondary: #4b362a;
+  --ink-pill: #23120d;
+  --pill-bg: #faf4ea;
+  --pill-hover: #f5e7bc;
+  --accent-gold: #e7c53a;
+  --skin-shadow: #c69073;
+}
+
+[data-theme="dark"] {
+  --ground-parchment: #151210;
+  --card-cream: #1f1b18;
+  --ink-primary: #f2eae0;
+  --ink-secondary: #cfc5b7;
+  --ink-pill: #28221e;
+  --pill-bg: #28221e;
+  --pill-hover: #3b3126;
+  --accent-gold: #e7c53a;
+  --skin-shadow: #9b6c53;
+}
+
+@layer base {
+
+  html,
+  body {
+    background-color: var(--ground-parchment);
+    color: var(--ink-primary);
+    font-family: var(--font-card), "Patrick Hand", cursive, sans-serif;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: var(--accent-gold);
+    color: var(--ink-primary);
+  }
+}
+
+.patrick-hand-regular {
+  font-family: var(--font-card), "Patrick Hand", cursive;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.card-stage {
+  container-type: inline-size;
+}
+
+/* Subtle paper grain overlay matching the speckled parchment background */
+.paper-grain {
+  background-image:
+    radial-gradient(rgba(145, 132, 112, 0.14) 1px, transparent 0),
+    radial-gradient(rgba(198, 144, 115, 0.11) 1.2px, transparent 0);
+  background-size: 28px 28px, 43px 43px;
+  background-position: 0 0, 14px 19px;
+}
+
+[data-theme="dark"] .paper-grain {
+  background-image:
+    radial-gradient(rgba(242, 234, 224, 0.06) 1px, transparent 0),
+    radial-gradient(rgba(231, 197, 58, 0.045) 1.2px, transparent 0);
+}
+
+/* Character illustration blend mode: always multiply onto its white/cream panel */
+.dp-artwork-blend {
+  mix-blend-mode: multiply;
+  filter: brightness(1.04) contrast(1.07);
+}
+
+/* Pause character typing keyframes cleanly via parent class while scroll-flipping */
+.is-flipping .dp-hand-near,
+.is-flipping .dp-hand-far,
+.is-flipping .dp-head-nod,
+.is-flipping .dp-eyelids,
+.is-flipping .dp-tap-near,
+.is-flipping .dp-tap-far,
+.is-flipping .dp-screen-flicker {
+  animation-play-state: paused !important;
+}
+
+/* Card-back circuit trace draw animation (origin -> character target) */
+.circuit-trace-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 180ms ease-out;
+}
+
+.is-back-visible .circuit-trace-path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 520ms cubic-bezier(0.22, 1, 0.36, 1)
+    var(--trace-delay, 0ms);
+}
+
+.circuit-trace-node {
+  opacity: 0;
+  transform: scale(0.35);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 150ms ease-out, transform 150ms ease-out;
+}
+
+.is-back-visible .circuit-trace-node {
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 220ms ease-out calc(var(--trace-delay, 0ms) + 340ms),
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1)
+      calc(var(--trace-delay, 0ms) + 340ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .circuit-trace-path {
+    stroke-dashoffset: 0 !important;
+    transition: none !important;
+  }
+
+  .circuit-trace-node {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .tilt-card {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .dp-hand-near,
+  .dp-hand-far,
+  .dp-head-nod,
+  .dp-eyelids,
+  .dp-tap-near,
+  .dp-tap-far,
+  .dp-screen-flicker {
+    animation: none !important;
+  }
+
+  .dp-eyelids,
+  .dp-tap-near,
+  .dp-tap-far {
+    opacity: 0 !important;
+  }
+}
+
+/* Character typing animation keyframes for dp.svg rig (pure cuff-pivoted wrist articulation) */
+@keyframes dp-type-near {
+
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+
+  7% {
+    transform: translate3d(0, -1px, 0) rotate(3.4deg);
+  }
+
+  14% {
+    transform: translate3d(0, 1px, 0) rotate(-1.9deg);
+  }
+
+  21% {
+    transform: translate3d(0, -1px, 0) rotate(2.6deg);
+  }
+
+  28% {
+    transform: translate3d(0, 1px, 0) rotate(-2.2deg);
+  }
+
+  35% {
+    transform: translate3d(0, -1px, 0) rotate(3deg);
+  }
+
+  42% {
+    transform: translate3d(0, 0.5px, 0) rotate(-1.4deg);
+  }
+
+  52% {
+    transform: translate3d(0, 0, 0) rotate(0.9deg);
+  }
+
+  60% {
+    transform: translate3d(0, -1.5px, 0) rotate(3.8deg);
+  }
+
+  67% {
+    transform: translate3d(0, 1px, 0) rotate(-2.1deg);
+  }
+
+  74% {
+    transform: translate3d(0, -1px, 0) rotate(2.4deg);
+  }
+
+  81% {
+    transform: translate3d(0, 0.5px, 0) rotate(-1.7deg);
+  }
+
+  90% {
+    transform: translate3d(0, 0, 0) rotate(0.5deg);
+  }
+}
+
+@keyframes dp-type-far {
+
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+
+  10% {
+    transform: translate3d(0, 1px, 0) rotate(-2.4deg);
+  }
+
+  17% {
+    transform: translate3d(0, -1.5px, 0) rotate(4.2deg);
+  }
+
+  24% {
+    transform: translate3d(0, 1px, 0) rotate(-2.6deg);
+  }
+
+  32% {
+    transform: translate3d(0, -1px, 0) rotate(3.4deg);
+  }
+
+  40% {
+    transform: translate3d(0, 0.5px, 0) rotate(-2deg);
+  }
+
+  50% {
+    transform: translate3d(0, 0, 0) rotate(1deg);
+  }
+
+  58% {
+    transform: translate3d(0, 1px, 0) rotate(-2.2deg);
+  }
+
+  65% {
+    transform: translate3d(0, -1.5px, 0) rotate(4.5deg);
+  }
+
+  72% {
+    transform: translate3d(0, 1px, 0) rotate(-2.5deg);
+  }
+
+  80% {
+    transform: translate3d(0, -1px, 0) rotate(3deg);
+  }
+
+  88% {
+    transform: translate3d(0, 0.5px, 0) rotate(-1deg);
+  }
+}
+
+@keyframes dp-head-focus {
+
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+
+  25% {
+    transform: translate3d(0, 2px, 0) rotate(-0.75deg);
+  }
+
+  55% {
+    transform: translate3d(0, -1px, 0) rotate(0.55deg);
+  }
+
+  80% {
+    transform: translate3d(0, 1.5px, 0) rotate(-0.45deg);
+  }
+}
+
+@keyframes dp-blink {
+
+  0%,
+  44%,
+  48%,
+  92%,
+  96%,
+  100% {
+    opacity: 0;
+  }
+
+  45.5%,
+  46.5%,
+  93.5%,
+  94.5% {
+    opacity: 1;
+  }
+}
+
+@keyframes dp-tap-tick-near {
+
+  0%,
+  11%,
+  19%,
+  25%,
+  33%,
+  64%,
+  72%,
+  78%,
+  86%,
+  100% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+
+  14%,
+  28%,
+  67%,
+  81% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+}
+
+@keyframes dp-tap-tick-far {
+
+  0%,
+  7%,
+  15%,
+  21%,
+  29%,
+  37%,
+  45%,
+  69%,
+  77%,
+  100% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+
+  10%,
+  24%,
+  40%,
+  72% {
+    opacity: 0.68;
+    transform: scale(1);
+  }
+}
+
+@keyframes dp-screen-pulse {
+
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+
+  20% {
+    opacity: 0.72;
+  }
+
+  38% {
+    opacity: 0.48;
+  }
+
+  66% {
+    opacity: 0.85;
+  }
+
+  84% {
+    opacity: 0.42;
+  }
+}
+
+.dp-hand-near {
+  animation: dp-type-near 1.85s cubic-bezier(0.32, 0.08, 0.24, 1) infinite;
+  will-change: transform;
+}
+
+.dp-hand-far {
+  animation: dp-type-far 1.85s cubic-bezier(0.32, 0.08, 0.24, 1) infinite;
+  will-change: transform;
+}
+
+.dp-head-nod {
+  animation: dp-head-focus 3.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.dp-eyelids {
+  opacity: 0;
+  animation: dp-blink 5.2s linear infinite;
+}
+
+.dp-tap-near {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dp-tap-tick-near 1.85s linear infinite;
+}
+
+.dp-tap-far {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dp-tap-tick-far 1.85s linear infinite;
+}
+
+.dp-screen-flicker {
+  animation: dp-screen-pulse 2.4s ease-in-out infinite;
+}
