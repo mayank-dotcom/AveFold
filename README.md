@@ -23,7 +23,7 @@ On desktop, scrolling down flips the card to reveal contact details. Scrolling u
 
 - Illustrated calling card with an animated character and tactile paper styling
 - Scroll-triggered card flip on desktop and a stacked card on mobile
-- Light and dark themes with the visitor’s preference saved locally
+- Light mode by default, with a dark mode option and the visitor’s preference saved locally
 - Profile, biography, and technical skill badges
 - Clickable phone, email, LinkedIn, X, and portfolio links
 - Reduced-motion support for the desktop flip

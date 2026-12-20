@@ -487,8 +487,8 @@ const BASE_CARD_TRANSFORM =
   "translate3d(-0.3%, 0.3%, 0) scale(1.01) rotateX(0deg) rotateY(0deg)";
 
 export default function PortfolioHero({ profile }: PortfolioHeroProps) {
-  const [theme, setTheme] = useState<ThemeMode>("dark");
-  const themeRef = useRef<ThemeMode>("dark");
+  const [theme, setTheme] = useState<ThemeMode>("light");
+  const themeRef = useRef<ThemeMode>("light");
   const [isDesktop, setIsDesktop] = useState(false);
 
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -559,7 +559,7 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
   }, []);
 
   useEffect(() => {
-    let initial: ThemeMode = "dark";
+    let initial: ThemeMode = "light";
     try {
       const saved = window.localStorage.getItem("avefold-theme");
       if (saved === "light" || saved === "dark") {
@@ -568,7 +568,7 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
         initial = "light";
       }
     } catch {
-      // Keep default dark theme
+      // Keep the default light theme when storage is unavailable.
     }
     themeRef.current = initial;
     document.documentElement.dataset.theme = initial;
