@@ -115,44 +115,76 @@ function loadFallbackFlipSvg(url: string): Promise<DrawableFlipFrame> {
   });
 }
 
+const warmScheduledForTheme: Record<ThemeMode, boolean> = {
+  light: false,
+  dark: false,
+};
+
+function preloadFlipTheme(theme: ThemeMode): Promise<(DrawableFlipFrame | undefined)[]> {
+  if (cachedFlipFramesPromiseByTheme[theme]) {
+    return cachedFlipFramesPromiseByTheme[theme]!;
+  }
+
+  const subscribers = flipFrameSubscribersByTheme[theme];
+  const frames = cachedFlipFramesByTheme[theme];
+  const urls = BAKED_FLIP_URLS[theme];
+
+  cachedFlipFramesPromiseByTheme[theme] = (async () => {
+    const batchSize = 8;
+
+    for (let start = 0; start < FLIP_LOAD_ORDER.length; start += batchSize) {
+      const end = Math.min(start + batchSize, FLIP_LOAD_ORDER.length);
+      const batch: Promise<void>[] = [];
+
+      for (let k = start; k < end; k++) {
+        const frameIdx = FLIP_LOAD_ORDER[k];
+        batch.push(
+          decodeFlipWebp(urls[frameIdx])
+            .catch(() => loadFallbackFlipSvg(FALLBACK_FLIP_SVG_URLS[frameIdx]))
+            .then((frame) => {
+              frames[frameIdx] = frame;
+              subscribers.forEach((fn) => fn(frameIdx));
+            })
+            .catch(() => {
+              // Skip failed frame without stalling the sequence
+            })
+        );
+      }
+
+      await Promise.all(batch);
+    }
+
+    // Warm the opposite theme in the background so Dark <-> Light switching is instant even while flipped
+    const oppositeTheme: ThemeMode = theme === "dark" ? "light" : "dark";
+    if (!warmScheduledForTheme[oppositeTheme] && !cachedFlipFramesPromiseByTheme[oppositeTheme]) {
+      warmScheduledForTheme[oppositeTheme] = true;
+      const startWarm = () => {
+        void preloadFlipTheme(oppositeTheme);
+      };
+      if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+        (
+          window as Window & {
+            requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => number;
+          }
+        ).requestIdleCallback(startWarm, { timeout: 600 });
+      } else {
+        setTimeout(startWarm, 120);
+      }
+    }
+
+    return frames;
+  })();
+
+  return cachedFlipFramesPromiseByTheme[theme]!;
+}
+
 function subscribeFlipFrames(
   theme: ThemeMode,
   onFrameLoaded: (index: number) => void
 ): () => void {
   const subscribers = flipFrameSubscribersByTheme[theme];
-  const frames = cachedFlipFramesByTheme[theme];
-  const urls = BAKED_FLIP_URLS[theme];
   subscribers.add(onFrameLoaded);
-
-  if (!cachedFlipFramesPromiseByTheme[theme]) {
-    cachedFlipFramesPromiseByTheme[theme] = (async () => {
-      const batchSize = 8;
-
-      for (let start = 0; start < FLIP_LOAD_ORDER.length; start += batchSize) {
-        const end = Math.min(start + batchSize, FLIP_LOAD_ORDER.length);
-        const batch: Promise<void>[] = [];
-
-        for (let k = start; k < end; k++) {
-          const frameIdx = FLIP_LOAD_ORDER[k];
-          batch.push(
-            decodeFlipWebp(urls[frameIdx])
-              .catch(() => loadFallbackFlipSvg(FALLBACK_FLIP_SVG_URLS[frameIdx]))
-              .then((frame) => {
-                frames[frameIdx] = frame;
-                subscribers.forEach((fn) => fn(frameIdx));
-              })
-              .catch(() => {
-                // Skip failed frame without stalling the sequence
-              })
-          );
-        }
-
-        await Promise.all(batch);
-      }
-
-      return frames;
-    })();
-  }
+  void preloadFlipTheme(theme);
 
   return () => {
     subscribers.delete(onFrameLoaded);
@@ -440,7 +472,7 @@ function BackContactBubbles({ contacts }: { contacts: SocialBubbleItem[] }) {
             aria-label={placement.title}
             target={isExternal ? "_blank" : undefined}
             rel={isExternal ? "noopener noreferrer" : undefined}
-            className={`group absolute z-10 ${placement.positionClass} inline-flex items-center gap-[0.9cqw] whitespace-nowrap rounded-full border-[0.26cqw] border-[var(--ink-primary)] bg-[var(--pill-bg)] px-[1.6cqw] py-[0.55cqw] text-[2.15cqw] font-semibold leading-none tracking-[0.02em] text-[var(--ink-primary)] shadow-[0_0.28cqw_0_var(--ink-primary)] transition-all duration-150 hover:-translate-y-[0.18cqw] hover:bg-[var(--pill-hover)] hover:shadow-[0_0.42cqw_0_var(--ink-primary)] active:translate-y-0`}
+            className={`group absolute z-10 ${placement.positionClass} inline-flex items-center gap-[0.9cqw] whitespace-nowrap rounded-full border-[0.26cqw] border-[var(--ink-primary)] bg-[var(--pill-bg)] px-[1.6cqw] py-[0.55cqw] text-[2.15cqw] font-semibold leading-none tracking-[0.02em] text-[var(--ink-primary)] shadow-[0_0.28cqw_0_var(--ink-primary)] transition-transform duration-150 hover:-translate-y-[0.18cqw] hover:bg-[var(--pill-hover)] hover:shadow-[0_0.42cqw_0_var(--ink-primary)] active:translate-y-0`}
           >
             <BubbleSocialIcon id={item.id} />
             <span>{item.label}</span>
@@ -456,6 +488,7 @@ const BASE_CARD_TRANSFORM =
 
 export default function PortfolioHero({ profile }: PortfolioHeroProps) {
   const [theme, setTheme] = useState<ThemeMode>("dark");
+  const themeRef = useRef<ThemeMode>("dark");
   const [isDesktop, setIsDesktop] = useState(false);
 
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -469,6 +502,7 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
   const desktopBackOverlayRef = useRef<HTMLDivElement | null>(null);
   const desktopCtxRef = useRef<CanvasRenderingContext2D | null>(null);
   const lastDesktopFrameRef = useRef<DrawableFlipFrame | null>(null);
+  const switchFlipThemeRef = useRef<((nextTheme: ThemeMode) => void) | null>(null);
 
   const currentFrameRef = useRef(0);
   const flipProgressRef = useRef<number | null>(null);
@@ -525,30 +559,33 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
   }, []);
 
   useEffect(() => {
+    let initial: ThemeMode = "dark";
     try {
       const saved = window.localStorage.getItem("avefold-theme");
       if (saved === "light" || saved === "dark") {
-        setTheme(saved);
-        document.documentElement.dataset.theme = saved;
-      } else {
-        document.documentElement.dataset.theme = "dark";
+        initial = saved;
+      } else if (document.documentElement.dataset.theme === "light") {
+        initial = "light";
       }
     } catch {
-      document.documentElement.dataset.theme = "dark";
+      // Keep default dark theme
     }
+    themeRef.current = initial;
+    document.documentElement.dataset.theme = initial;
+    setTheme(initial);
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next: ThemeMode = prev === "dark" ? "light" : "dark";
-      document.documentElement.dataset.theme = next;
-      try {
-        window.localStorage.setItem("avefold-theme", next);
-      } catch {
-        // Ignore storage errors
-      }
-      return next;
-    });
+    const next: ThemeMode = themeRef.current === "dark" ? "light" : "dark";
+    themeRef.current = next;
+    document.documentElement.dataset.theme = next;
+    try {
+      window.localStorage.setItem("avefold-theme", next);
+    } catch {
+      // Ignore storage errors
+    }
+    switchFlipThemeRef.current?.(next);
+    setTheme(next);
   }, []);
 
   useEffect(() => {
@@ -568,7 +605,11 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
     let lastScrollY = window.scrollY;
     let scrollDirection = 0;
     let directionDistance = 0;
-    const activeFrames = cachedFlipFramesByTheme[theme];
+
+    let activeTheme: ThemeMode = themeRef.current;
+    let activeFrames = cachedFlipFramesByTheme[activeTheme];
+    let activeUnsubscribe: (() => void) | null = null;
+
     framesReadyRef.current = activeFrames.some(Boolean);
     if (flipProgressRef.current === null) {
       const initial = lastScrollY > startPx ? 1 : 0;
@@ -623,10 +664,13 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
       return true;
     };
 
-    const renderProgress = () => {
+    const renderProgress = (preserveActiveOnPendingTheme = false) => {
       const progress = flipProgressRef.current ?? 0;
       const eased = progress * progress * (3 - 2 * progress);
       const hasDrawn = drawFlipFrame(eased * (FLIP_FRAME_COUNT - 1));
+      if (!hasDrawn && preserveActiveOnPendingTheme && isFlippingRef.current) {
+        return;
+      }
       const active = progress > 0 && hasDrawn;
       applyFlippingDomState(active);
       applyBackOverlayState(active && progress >= 0.98);
@@ -688,9 +732,7 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
       }
     };
 
-    if (framesReadyRef.current) renderProgress();
-
-    const unsubscribe = subscribeFlipFrames(theme, (loadedIndex) => {
+    const handleFrameLoaded = (loadedIndex: number) => {
       framesReadyRef.current = true;
       if (
         loadedIndex === currentFrameRef.current ||
@@ -701,7 +743,26 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
       }
       renderProgress();
       playTo(flipTargetRef.current);
-    });
+    };
+
+    switchFlipThemeRef.current = (nextTheme: ThemeMode) => {
+      if (activeTheme !== nextTheme) {
+        activeTheme = nextTheme;
+        activeFrames = cachedFlipFramesByTheme[nextTheme];
+        framesReadyRef.current = activeFrames.some(Boolean);
+        activeUnsubscribe?.();
+        activeUnsubscribe = subscribeFlipFrames(nextTheme, handleFrameLoaded);
+      }
+      renderProgress(true);
+      playTo(flipTargetRef.current);
+    };
+
+    activeUnsubscribe = subscribeFlipFrames(activeTheme, handleFrameLoaded);
+
+    if (framesReadyRef.current) {
+      renderProgress();
+      playTo(flipTargetRef.current);
+    }
 
     const handleResize = () => {
       lastDesktopFrameRef.current = null;
@@ -710,10 +771,10 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
 
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", handleResize, { passive: true });
-    renderProgress();
 
     return () => {
-      unsubscribe();
+      switchFlipThemeRef.current = null;
+      activeUnsubscribe?.();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", handleResize);
       if (animationRaf !== null) {
@@ -724,7 +785,11 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
         tiltRafRef.current = null;
       }
     };
-  }, [theme, isDesktop, applyFlippingDomState, applyBackOverlayState]);
+  }, [isDesktop, applyFlippingDomState, applyBackOverlayState]);
+
+  useEffect(() => {
+    switchFlipThemeRef.current?.(theme);
+  }, [theme, isDesktop]);
 
   const handlePointerMove = useCallback(
     (event: React.PointerEvent<HTMLElement>) => {
@@ -767,20 +832,17 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
     }
   }, []);
 
-  const bgArtworkSrc =
-    theme === "dark" ? "/background-dark.svg?v=2" : profile.artwork.backgroundSrc;
-
   return (
     <div
       ref={trackRef}
-      className="relative w-full bg-[var(--ground-parchment)] transition-colors duration-200 md:h-[calc(100vh+1400px)]"
+      className="relative w-full bg-[var(--ground-parchment)] md:h-[calc(100vh+1400px)]"
     >
       {/* Tactile hand-drawn Dark / Light theme toggle */}
       <button
         type="button"
         onClick={toggleTheme}
         aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-        className="fixed right-4 top-4 z-50 inline-flex items-center gap-2 rounded-full border-2 border-[var(--ink-primary)] bg-[var(--pill-bg)] px-3.5 py-1.5 text-sm font-semibold tracking-wide text-[var(--ink-primary)] shadow-[0_2px_0_var(--ink-primary)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[var(--pill-hover)] active:translate-y-0"
+        className="fixed right-4 top-4 z-50 inline-flex items-center gap-2 rounded-full border-2 border-[var(--ink-primary)] bg-[var(--pill-bg)] px-3.5 py-1.5 text-sm font-semibold tracking-wide text-[var(--ink-primary)] shadow-[0_2px_0_var(--ink-primary)] transition-transform duration-150 hover:-translate-y-0.5 hover:bg-[var(--pill-hover)] active:translate-y-0"
       >
         {theme === "dark" ? (
           <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 fill-none stroke-current" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -800,7 +862,7 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
         aria-label={`${profile.name} portfolio hero`}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        className="sticky top-0 hidden h-[100vh] w-full overflow-hidden bg-[var(--ground-parchment)] transition-colors duration-200 md:block"
+        className="sticky top-0 hidden h-[100vh] w-full overflow-hidden bg-[var(--ground-parchment)] md:block"
       >
         {/* Desktop / Tablet: full-scene hand-held card stage matching background.svg */}
         <div
@@ -815,11 +877,23 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
               transform: BASE_CARD_TRANSFORM,
             }}
           >
+            {/* Both SVGs remain mounted & pre-decoded so theme switching is synchronous and instant */}
             <img
-              src={bgArtworkSrc}
+              src={profile.artwork.backgroundSrc}
               alt={profile.artwork.backgroundAlt}
+              loading="eager"
+              decoding="sync"
               draggable={false}
-              className="pointer-events-none block h-full w-full select-none"
+              className="bg-artwork-light pointer-events-none block h-full w-full select-none"
+            />
+            <img
+              src="/background-dark.svg?v=2"
+              alt=""
+              aria-hidden="true"
+              loading="eager"
+              decoding="sync"
+              draggable={false}
+              className="bg-artwork-dark pointer-events-none absolute inset-0 block h-full w-full select-none"
             />
 
             {/* Interactive card overlay mapped directly onto the card area (x=94..304) */}

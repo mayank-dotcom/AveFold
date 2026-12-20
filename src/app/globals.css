@@ -67,6 +67,23 @@
     radial-gradient(rgba(231, 197, 58, 0.045) 1.2px, transparent 0);
 }
 
+/* Dual-mounted background SVGs swap synchronously with CSS tokens (zero decode/flash delay) */
+.bg-artwork-light {
+  opacity: 1;
+}
+
+.bg-artwork-dark {
+  opacity: 0;
+}
+
+[data-theme="dark"] .bg-artwork-light {
+  opacity: 0;
+}
+
+[data-theme="dark"] .bg-artwork-dark {
+  opacity: 1;
+}
+
 /* Character illustration blend mode: always multiply onto its white/cream panel */
 .dp-artwork-blend {
   mix-blend-mode: multiply;

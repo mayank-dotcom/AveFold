@@ -23,14 +23,17 @@ FIRST VIEWPORT: Bottom-left anchored 320:197 hand-and-card stage on desktop (res
 FORM: Pinned reference calling-card portfolio hero; Finish: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
 -->`;
 
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("avefold-theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;}}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" data-theme="dark" className={patrickHand.variable}>
+    <html lang="en" data-theme="dark" suppressHydrationWarning className={patrickHand.variable}>
       <body className="min-h-screen antialiased">
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <template
           id="direction-contract"
           dangerouslySetInnerHTML={{ __html: DIRECTION_CONTRACT_COMMENT }}
