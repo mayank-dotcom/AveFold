@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 340" role="img" aria-labelledby="title desc">
+  <title id="title">Ave Fold portfolio assignment</title>
+  <desc id="desc">A warm paper-inspired cover with an illustrated folded business card.</desc>
+  <defs>
+    <pattern id="grain" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="5" r="1" fill="#a78c70" opacity=".25"/>
+      <circle cx="17" cy="18" r=".7" fill="#a78c70" opacity=".2"/>
+    </pattern>
+  </defs>
+  <rect width="1000" height="340" rx="16" fill="#e9dbc4"/>
+  <rect width="1000" height="340" rx="16" fill="url(#grain)"/>
+  <path d="M52 48h47" stroke="#b28b24" stroke-width="4" stroke-linecap="round"/>
+  <text x="52" y="78" font-family="Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="3" fill="#624835">AVE FOLD  /  ASSIGNMENT</text>
+  <text x="48" y="151" font-family="Georgia, serif" font-size="57" font-weight="700" fill="#24170f">Interactive</text>
+  <text x="48" y="215" font-family="Georgia, serif" font-size="57" font-weight="700" fill="#24170f">Portfolio Card</text>
+  <text x="52" y="266" font-family="Arial, sans-serif" font-size="17" fill="#624835">An illustrated, responsive calling card</text>
+  <g transform="translate(586 51) rotate(-7 175 115)">
+    <rect x="8" y="12" width="347" height="226" rx="9" fill="#553924" opacity=".19"/>
+    <path d="M8 0h294l45 45v171a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8Z" fill="#f7efe2" stroke="#302117" stroke-width="2.5"/>
+    <path d="M302 0v45h45" fill="#dfc99f" stroke="#302117" stroke-width="2.5" stroke-linejoin="round"/>
+    <rect x="19" y="23" width="111" height="177" rx="4" fill="#e5d3b7" stroke="#765841"/>
+    <g fill="none" stroke="#624835" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M46 135q8-28 28-31 25-2 35 31M57 85q-4-28 20-31 24-2 22 28-1 24-20 28-17-4-22-25Z"/>
+      <path d="M57 77q-3-23 17-27 22-5 27 22-16-9-28-1-7 6-16 6ZM42 145h72l-8 18H49Z"/>
+    </g>
+    <g stroke="#624835" stroke-linecap="round">
+      <path d="M151 43h93" stroke-width="3"/>
+      <path d="M151 63h147" stroke-width="7"/>
+      <path d="M151 82h105M151 111h154M151 122h135M151 133h113" stroke-width="3"/>
+      <path d="M151 151h96" stroke="#bc972e" stroke-width="4"/>
+    </g>
+    <g fill="#e1c880" stroke="#624835" stroke-width="1.5">
+      <rect x="151" y="165" width="29" height="29" rx="4"/>
+      <rect x="189" y="165" width="29" height="29" rx="4"/>
+      <rect x="227" y="165" width="29" height="29" rx="4"/>
+      <rect x="265" y="165" width="29" height="29" rx="4"/>
+    </g>
+  </g>
+</svg>

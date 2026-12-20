@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import NextImage from "next/image";
 import AnimatedCharacter from "@/components/AnimatedCharacter";
 import SkillBadgeIcon from "@/components/SkillBadgeIcon";
 import type { PortfolioProfile, SocialBubbleItem } from "@/data/profile";
@@ -267,7 +268,7 @@ function CardDetails({
             className={
               isDesktop
                 ? "-ml-[0.5cqw] mt-[0.6cqw] grid max-w-[43cqw] grid-cols-4 gap-x-[0.8cqw] gap-y-[0.7cqw]"
-                : "-ml-1 mt-3 grid grid-cols-4 gap-x-2.5 gap-y-3"
+              : "-ml-1 mt-3 grid grid-cols-4 gap-x-2 gap-y-3"
             }
           >
             {profile.skills.map((skill) => (
@@ -279,7 +280,7 @@ function CardDetails({
                   className={
                     isDesktop
                       ? "flex h-[8.4cqw] w-[8.4cqw] items-center justify-center transition-transform duration-200 group-hover:scale-110"
-                      : "flex h-[68px] w-[68px] items-center justify-center transition-transform duration-200 group-hover:scale-110"
+                      : "flex aspect-square w-full max-w-[68px] items-center justify-center transition-transform duration-200 group-hover:scale-110"
                   }
                 >
                   <SkillBadgeIcon id={skill.id} label={skill.label} className="h-full w-full" />
@@ -455,6 +456,7 @@ const BASE_CARD_TRANSFORM =
 
 export default function PortfolioHero({ profile }: PortfolioHeroProps) {
   const [theme, setTheme] = useState<ThemeMode>("dark");
+  const [isDesktop, setIsDesktop] = useState(false);
 
   const trackRef = useRef<HTMLDivElement | null>(null);
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -463,15 +465,10 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
   const lastScrollPerfRef = useRef<number>(0);
 
   const liveDesktopRef = useRef<HTMLDivElement | null>(null);
-  const liveMobileRef = useRef<HTMLDivElement | null>(null);
   const desktopCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const mobileCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const desktopBackOverlayRef = useRef<HTMLDivElement | null>(null);
-  const mobileBackOverlayRef = useRef<HTMLDivElement | null>(null);
   const desktopCtxRef = useRef<CanvasRenderingContext2D | null>(null);
-  const mobileCtxRef = useRef<CanvasRenderingContext2D | null>(null);
   const lastDesktopFrameRef = useRef<DrawableFlipFrame | null>(null);
-  const lastMobileFrameRef = useRef<DrawableFlipFrame | null>(null);
 
   const currentFrameRef = useRef(0);
   const flipProgressRef = useRef<number | null>(null);
@@ -510,15 +507,8 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
       liveDesktopRef.current.style.opacity = active ? "0" : "1";
       liveDesktopRef.current.style.pointerEvents = active ? "none" : "auto";
     }
-    if (liveMobileRef.current) {
-      liveMobileRef.current.style.opacity = active ? "0" : "1";
-      liveMobileRef.current.style.pointerEvents = active ? "none" : "auto";
-    }
     if (desktopCanvasRef.current) {
       desktopCanvasRef.current.style.opacity = active ? "1" : "0";
-    }
-    if (mobileCanvasRef.current) {
-      mobileCanvasRef.current.style.opacity = active ? "1" : "0";
     }
   }, []);
 
@@ -526,10 +516,7 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
     if (isBackVisibleRef.current === showBack) return;
     isBackVisibleRef.current = showBack;
 
-    for (const overlay of [
-      desktopBackOverlayRef.current,
-      mobileBackOverlayRef.current,
-    ]) {
+    for (const overlay of [desktopBackOverlayRef.current]) {
       if (!overlay) continue;
       overlay.style.opacity = showBack ? "1" : "0";
       overlay.style.pointerEvents = showBack ? "auto" : "none";
@@ -565,6 +552,15 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
   }, []);
 
   useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const update = () => setIsDesktop(desktop.matches);
+    update();
+    desktop.addEventListener("change", update);
+    return () => desktop.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    if (!isDesktop) return;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const startPx = 6;
     let animationRaf: number | null = null;
@@ -580,7 +576,6 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
       flipTargetRef.current = initial;
     }
     lastDesktopFrameRef.current = null;
-    lastMobileFrameRef.current = null;
 
     const findNearestFlipFrame = (targetIndex: number) => {
       if (activeFrames[targetIndex]) {
@@ -621,22 +616,6 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
             dCtx.drawImage(frame, 0, 0, FLIP_WIDTH, FLIP_HEIGHT);
             lastDesktopFrameRef.current = frame;
             desktopCanvas.dataset.currentFrame = String(clamped);
-          }
-        }
-      }
-
-      const mobileCanvas = mobileCanvasRef.current;
-      if (mobileCanvas && mobileCanvas.clientWidth > 0) {
-        if (lastMobileFrameRef.current !== frame) {
-          if (!mobileCtxRef.current) {
-            mobileCtxRef.current = mobileCanvas.getContext("2d", {
-              alpha: false,
-            });
-          }
-          const mCtx = mobileCtxRef.current;
-          if (mCtx) {
-            mCtx.drawImage(frame, 0, 0, FLIP_WIDTH, FLIP_HEIGHT);
-            lastMobileFrameRef.current = frame;
           }
         }
       }
@@ -726,7 +705,6 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
 
     const handleResize = () => {
       lastDesktopFrameRef.current = null;
-      lastMobileFrameRef.current = null;
       renderProgress();
     };
 
@@ -746,7 +724,7 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
         tiltRafRef.current = null;
       }
     };
-  }, [theme, applyFlippingDomState, applyBackOverlayState]);
+  }, [theme, isDesktop, applyFlippingDomState, applyBackOverlayState]);
 
   const handlePointerMove = useCallback(
     (event: React.PointerEvent<HTMLElement>) => {
@@ -795,7 +773,7 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
   return (
     <div
       ref={trackRef}
-      className="relative h-[calc(100vh+1400px)] w-full bg-[var(--ground-parchment)] transition-colors duration-200"
+      className="relative w-full bg-[var(--ground-parchment)] transition-colors duration-200 md:h-[calc(100vh+1400px)]"
     >
       {/* Tactile hand-drawn Dark / Light theme toggle */}
       <button
@@ -822,7 +800,7 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
         aria-label={`${profile.name} portfolio hero`}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        className="sticky top-0 h-[100vh] w-full overflow-hidden bg-[var(--ground-parchment)] transition-colors duration-200"
+        className="sticky top-0 hidden h-[100vh] w-full overflow-hidden bg-[var(--ground-parchment)] transition-colors duration-200 md:block"
       >
         {/* Desktop / Tablet: full-scene hand-held card stage matching background.svg */}
         <div
@@ -931,69 +909,58 @@ export default function PortfolioHero({ profile }: PortfolioHeroProps) {
           </div>
         </div>
 
-        {/* Mobile: tactile calling card with readable typography and dp.svg */}
-        <div className="relative flex min-h-[100vh] w-full flex-col items-center justify-center px-4 py-8 md:hidden">
-          <div
-            ref={liveMobileRef}
-            style={{ opacity: 1 }}
-            className="flex w-full flex-col items-center justify-center will-change-[opacity]"
-          >
-            <img
-              src={bgArtworkSrc}
-              alt=""
-              aria-hidden="true"
-              draggable={false}
-              className="pointer-events-none absolute -bottom-4 -left-10 w-[135%] max-w-none select-none opacity-25"
-            />
-
-            <div className="relative z-10 w-full max-w-[380px] overflow-hidden rounded-[4px] border-[2.5px] border-[var(--ink-primary)] bg-[var(--card-cream)] p-5 shadow-[0_14px_34px_rgba(0,0,0,0.28)]">
-              <div
-                className={`mb-5 flex items-center justify-center rounded-[2px] border p-1.5 transition-colors duration-200 ${
-                  theme === "dark"
-                    ? "border-[var(--ink-primary)]/20 bg-[#FAF8F4]"
-                    : "border-[#1C100B]/10 bg-[#EFE4D3]/60"
-                }`}
-              >
-                <AnimatedCharacter
-                  src={profile.artwork.leftIllustrationSrc}
-                  alt={profile.artwork.leftIllustrationAlt}
-                  theme="light"
-                  className="dp-artwork-blend aspect-[1376/768] w-full select-none"
-                />
-              </div>
-
-              <CardDetails
-                profile={profile}
-                variant="mobile"
-              />
-            </div>
-          </div>
-
-          {/* Mobile scroll-triggered flip-the-card sequence canvas + contact bubbles */}
-          <div className="pointer-events-none absolute inset-x-0 top-1/2 aspect-[16/9] w-full -translate-y-1/2">
-            <canvas
-              ref={mobileCanvasRef}
-              width={FLIP_WIDTH}
-              height={FLIP_HEIGHT}
-              aria-hidden="true"
-              style={{ opacity: 0 }}
-              className="block h-full w-full will-change-[opacity]"
-            />
-            <div
-              ref={mobileBackOverlayRef}
-              style={{ opacity: 0, pointerEvents: "none" }}
-              className="card-stage absolute left-[29%] top-[21.8%] z-10 h-[57.5%] w-[56.15%] transition-opacity duration-200"
-            >
-              <BackContactBubbles contacts={profile.backContacts} />
-            </div>
-          </div>
-        </div>
-
         {/* Uniform paper grain overlay across both live card and flip sequence */}
         <div
           aria-hidden="true"
           className="paper-grain pointer-events-none absolute inset-0 z-20"
         />
+      </section>
+
+      {/* On phones, both sides of the card share the normal page scroll. */}
+      <section
+        aria-label={`${profile.name} portfolio`}
+        className="paper-grain min-h-[100svh] px-4 pb-8 pt-20 md:hidden"
+      >
+        <div className="mx-auto w-full max-w-[480px] rounded-[4px] border-[2.5px] border-[var(--ink-primary)] bg-[var(--card-cream)] p-5 shadow-[0_14px_34px_rgba(0,0,0,0.20)]">
+          <div className="mb-5 flex items-center justify-center rounded-[2px] border border-[#1C100B]/10 bg-[#FAF8F4] p-1.5">
+            <AnimatedCharacter
+              src={profile.artwork.leftIllustrationSrc}
+              alt={profile.artwork.leftIllustrationAlt}
+              theme="light"
+              className="dp-artwork-blend aspect-[1376/768] w-full select-none"
+            />
+          </div>
+          <CardDetails profile={profile} variant="mobile" />
+
+          <div className="mt-6 border-t border-[var(--ink-primary)]/30 pt-5">
+            <h2 className="text-xl font-extrabold tracking-[0.06em] text-[var(--ink-primary)]">connect with me</h2>
+            <NextImage
+              src={profile.artwork.backIllustrationSrc}
+              alt="Illustration of Mayank working at his desk, viewed from behind"
+              width={1376}
+              height={768}
+              className="mt-3 w-full rounded-[2px] border border-[#1C100B]/10 bg-[#FAF8F4]"
+            />
+            <ul className="mt-3 flex flex-col gap-2">
+              {profile.backContacts.map((item) => {
+                const external = item.href.startsWith("http");
+                return (
+                  <li key={item.id}>
+                    <a
+                      href={item.href}
+                      target={external ? "_blank" : undefined}
+                      rel={external ? "noopener noreferrer" : undefined}
+                      className="block break-words rounded-lg border border-[var(--ink-primary)]/50 bg-[var(--pill-bg)] px-3 py-2 text-base text-[var(--ink-primary)] hover:bg-[var(--pill-hover)] focus-visible:outline-2 focus-visible:outline-offset-2"
+                    >
+                      <span className="mr-2 font-bold capitalize">{item.id}</span>
+                      {item.label}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
       </section>
     </div>
   );
